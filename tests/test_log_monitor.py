@@ -65,6 +65,20 @@ def test_failed_log_command_is_reported(fake_popen, capsys, window):
     assert "exit 148): No devices are booted." in capsys.readouterr().err
 
 
+def test_logs_read_before_a_failure_are_kept(fake_popen, monkeypatch, tmp_path, capsys):
+    _, result = fake_popen
+    result.update(stdout="something error happened\n", stderr="gone\n", returncode=148)
+    argv = ["log_monitor.py", "--duration", "30s", "--output", str(tmp_path)]
+    monkeypatch.setattr(log_monitor.sys, "argv", argv)
+
+    with pytest.raises(SystemExit) as stopped:
+        log_monitor.main()
+
+    assert stopped.value.code == 1
+    assert "Total lines: 1" in capsys.readouterr().out
+    assert any("something error" in f.read_text() for f in tmp_path.iterdir())
+
+
 def test_stream_stopped_by_signal_is_not_a_failure(fake_popen):
     _, result = fake_popen
     result["returncode"] = -15

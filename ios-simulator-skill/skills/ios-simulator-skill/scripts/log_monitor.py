@@ -477,7 +477,8 @@ Examples:
 
     success = monitor.stream_logs(follow=args.follow, duration=duration, last_minutes=last_minutes)
 
-    if not success:
+    # Keep what was read before the log command failed
+    if not success and not monitor.log_lines:
         sys.exit(1)
 
     # Save logs if requested
@@ -492,7 +493,7 @@ Examples:
         else:
             print("\n" + monitor.get_summary(verbose=args.verbose))
 
-    sys.exit(0)
+    sys.exit(0 if success else 1)
 
 
 if __name__ == "__main__":
