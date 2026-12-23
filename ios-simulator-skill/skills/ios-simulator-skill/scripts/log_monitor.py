@@ -36,7 +36,7 @@ import re
 import signal
 import subprocess
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 from common.env_config import env_int
@@ -234,20 +234,19 @@ class LogMonitor:
         Returns:
             True if successful
         """
-        # Build log stream command
-        cmd = ["xcrun", "simctl", "spawn", self.device_udid, "log", "stream"]
+        cmd = ["xcrun", "simctl", "spawn", self.device_udid, "log"]
+
+        # History comes from `log show`; `log stream` only sees new entries
+        if last_minutes:
+            cmd.extend(["show", "--last", f"{round(last_minutes * 60)}s"])
+        else:
+            cmd.append("stream")
 
         # Add filters
         if self.app_bundle_id:
             # Filter by process name (extracted from bundle ID)
             app_name = self.app_bundle_id.split(".")[-1]
             cmd.extend(["--predicate", f'processImagePath CONTAINS "{app_name}"'])
-
-        # Add time filter for historical logs
-        if last_minutes:
-            start_time = datetime.now() - timedelta(minutes=last_minutes)
-            time_str = start_time.strftime("%Y-%m-%d %H:%M:%S")
-            cmd.extend(["--start", time_str])
 
         # Setup signal handler for graceful interruption
         def signal_handler(sig, frame):
