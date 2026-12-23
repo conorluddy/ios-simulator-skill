@@ -136,6 +136,10 @@ class AppStateCapture:
             with open(output_path, "w") as f:
                 f.write("\n".join(lines))
 
+            if result.returncode != 0:
+                reason = " ".join(result.stderr.split())[:300]
+                return {"captured": False, "error": f"exit {result.returncode}: {reason}"}
+
             # Analyze for issues
             warning_count = sum(1 for line in lines if "warning" in line.lower())
             error_count = sum(1 for line in lines if "error" in line.lower())
