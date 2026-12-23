@@ -403,6 +403,8 @@ def main():
             logs = summary["logs"]
             if logs["errors"] > 0 or logs["warnings"] > 0:
                 print(f"Issues found: {logs['errors']} errors, {logs['warnings']} warnings")
+        elif "logs" in summary:
+            print(f"Logs not captured: {summary['logs']['error']}")
 
         if "accessibility" in summary and summary["accessibility"].get("captured"):
             print(f"Elements: {summary['accessibility']['element_count']}")
