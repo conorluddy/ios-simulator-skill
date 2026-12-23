@@ -36,7 +36,7 @@ import re
 import signal
 import subprocess
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 from common.env_config import env_int
@@ -234,20 +234,19 @@ class LogMonitor:
         Returns:
             True if successful
         """
-        # Build log stream command
-        cmd = ["xcrun", "simctl", "spawn", self.device_udid, "log", "stream"]
+        cmd = ["xcrun", "simctl", "spawn", self.device_udid, "log"]
+
+        # History comes from `log show`; `log stream` only sees new entries
+        if last_minutes:
+            cmd.extend(["show", "--last", f"{round(last_minutes * 60)}s"])
+        else:
+            cmd.append("stream")
 
         # Add filters
         if self.app_bundle_id:
             # Filter by process name (extracted from bundle ID)
             app_name = self.app_bundle_id.split(".")[-1]
             cmd.extend(["--predicate", f'processImagePath CONTAINS "{app_name}"'])
-
-        # Add time filter for historical logs
-        if last_minutes:
-            start_time = datetime.now() - timedelta(minutes=last_minutes)
-            time_str = start_time.strftime("%Y-%m-%d %H:%M:%S")
-            cmd.extend(["--start", time_str])
 
         # Setup signal handler for graceful interruption
         def signal_handler(sig, frame):
@@ -294,6 +293,13 @@ class LogMonitor:
 
             # Wait for process to finish
             self.log_process.wait()
+
+            # Negative codes are signals, i.e. someone stopped the stream
+            returncode = self.log_process.returncode
+            if returncode > 0 and not self.interrupted:
+                reason = " ".join(self.log_process.stderr.read().split())[:LOG_LINE_MAX]
+                print(f"Error: log command failed (exit {returncode}): {reason}", file=sys.stderr)
+                return False
             return True
 
         except Exception as e:
@@ -471,7 +477,8 @@ Examples:
 
     success = monitor.stream_logs(follow=args.follow, duration=duration, last_minutes=last_minutes)
 
-    if not success:
+    # Keep what was read before the log command failed
+    if not success and not monitor.log_lines:
         sys.exit(1)
 
     # Save logs if requested
@@ -486,7 +493,7 @@ Examples:
         else:
             print("\n" + monitor.get_summary(verbose=args.verbose))
 
-    sys.exit(0)
+    sys.exit(0 if success else 1)
 
 
 if __name__ == "__main__":
