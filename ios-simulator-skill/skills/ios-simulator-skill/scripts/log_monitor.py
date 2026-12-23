@@ -293,6 +293,13 @@ class LogMonitor:
 
             # Wait for process to finish
             self.log_process.wait()
+
+            # Negative codes are signals, i.e. someone stopped the stream
+            returncode = self.log_process.returncode
+            if returncode > 0 and not self.interrupted:
+                reason = " ".join(self.log_process.stderr.read().split())[:LOG_LINE_MAX]
+                print(f"Error: log command failed (exit {returncode}): {reason}", file=sys.stderr)
+                return False
             return True
 
         except Exception as e:

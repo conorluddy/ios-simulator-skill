@@ -53,3 +53,20 @@ def test_live_capture_still_uses_log_stream(fake_popen):
     assert log_monitor.LogMonitor().stream_logs(follow=True)
 
     assert calls[0][4:] == ["log", "stream"]
+
+
+@pytest.mark.parametrize("window", [{"last_minutes": 5}, {"duration": 30}])
+def test_failed_log_command_is_reported(fake_popen, capsys, window):
+    _, result = fake_popen
+    result.update(stderr="No devices are booted.\n", returncode=148)
+
+    assert not log_monitor.LogMonitor().stream_logs(**window)
+
+    assert "exit 148): No devices are booted." in capsys.readouterr().err
+
+
+def test_stream_stopped_by_signal_is_not_a_failure(fake_popen):
+    _, result = fake_popen
+    result["returncode"] = -15
+
+    assert log_monitor.LogMonitor().stream_logs(follow=True)
