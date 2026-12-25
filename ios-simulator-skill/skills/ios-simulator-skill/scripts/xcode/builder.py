@@ -17,6 +17,10 @@ from .config import Config
 
 BUILD_TIMEOUT = env_int("IOS_SIM_BUILD_TIMEOUT", 1800)
 TEST_TIMEOUT = env_int("IOS_SIM_TEST_TIMEOUT", 2700)
+
+# One SwiftPM package folder for every worktree. Without it, each worktree keeps
+# its own copy of the packages, which can be several GB.
+SHARED_PACKAGES_DIR = Path.home() / "Library" / "Developer" / "SharedSourcePackages"
 INTROSPECT_TIMEOUT = env_int("IOS_SIM_INTROSPECT_TIMEOUT", 60)
 
 
@@ -339,6 +343,8 @@ class BuildRunner:
                 self.get_simulator_destination(),
                 "-resultBundlePath",
                 str(xcresult_path),
+                "-clonedSourcePackagesDirPath",
+                str(SHARED_PACKAGES_DIR),
             ]
         )
 
@@ -428,6 +434,8 @@ class BuildRunner:
                 self.get_simulator_destination(),
                 "-resultBundlePath",
                 str(xcresult_path),
+                "-clonedSourcePackagesDirPath",
+                str(SHARED_PACKAGES_DIR),
             ]
         )
 
