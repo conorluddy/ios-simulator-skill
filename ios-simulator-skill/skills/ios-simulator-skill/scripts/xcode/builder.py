@@ -19,7 +19,7 @@ BUILD_TIMEOUT = env_int("IOS_SIM_BUILD_TIMEOUT", 1800)
 TEST_TIMEOUT = env_int("IOS_SIM_TEST_TIMEOUT", 2700)
 
 # One SwiftPM package folder for every worktree. Without it, each worktree keeps
-# its own ~4 GB copy of the packages (mostly the Sentry binaries).
+# its own copy of the packages, which can be several GB.
 SHARED_PACKAGES_DIR = Path.home() / "Library" / "Developer" / "SharedSourcePackages"
 INTROSPECT_TIMEOUT = env_int("IOS_SIM_INTROSPECT_TIMEOUT", 60)
 
